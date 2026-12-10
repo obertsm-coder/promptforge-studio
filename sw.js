@@ -1,7 +1,7 @@
 /* PromptForge Studio service worker.
    Makes the installed app open offline. Bump CACHE_VERSION whenever any file below changes,
    so installed copies pick up the new version on their next online launch. */
-const CACHE_VERSION = "promptforge-v2.4.0";
+const CACHE_VERSION = "promptforge-v2.4.1";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -28,7 +28,8 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Pages: try the network first (so updates arrive), fall back to the cached copy after 3 s or when offline.
+// Pages: open instantly from the saved copy, then fetch the newest version in the background
+// (it is used on the next launch). Only when nothing is saved yet does the page wait for the network.
 // Other same-origin files: cache first. Nothing is ever sent to another origin.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -37,16 +38,15 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_VERSION);
-      try {
-        const net = await Promise.race([
-          fetch(req),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 3000))
-        ]);
-        if (net && net.ok) cache.put("./index.html", net.clone());
-        return net;
-      } catch (_) {
-        return (await cache.match("./index.html")) || (await cache.match("./")) || Response.error();
+      const cached = (await cache.match("./index.html")) || (await cache.match("./"));
+      const refresh = fetch(req)
+        .then((res) => { if (res && res.ok) cache.put("./index.html", res.clone()); return res; })
+        .catch(() => null);
+      if (cached) {
+        event.waitUntil(refresh);
+        return cached;
       }
+      return (await refresh) || Response.error();
     })());
     return;
   }
