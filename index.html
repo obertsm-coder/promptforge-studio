@@ -1,0 +1,2407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptForge Studio v2.4: Personal Multi-Domain Prompt &amp; Skill Generator</title>
+  <meta name="description" content="Personal multi-domain prompt and Agent Skill (SKILL.md) generator that works offline." />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="PromptForge" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Cpath d='M12 20l12 12-12 12' fill='none' stroke='%232dd4bf' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='30' y='42' width='22' height='5' fill='%232dd4bf'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <script>
+    // Install support needs http(s). On file:// the manifest is skipped so the console stays clean.
+    if (location.protocol === "https:" || location.protocol === "http:") {
+      const m = document.createElement("link");
+      m.rel = "manifest";
+      m.href = "manifest.webmanifest";
+      document.head.appendChild(m);
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #d8e0ea;
+      --border-strong: #8492a6;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #1e3a8a;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --accent: #0f766e;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 10px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    button {
+      cursor: pointer;
+      min-height: 38px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.42rem 0.85rem;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    button:hover { background: var(--surface-alt); border-color: var(--primary); }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    button.btn-primary:hover { background: var(--primary-hover); }
+
+    button.btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    button.btn-accent:hover { opacity: 0.92; }
+
+    button.btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: var(--danger-bg);
+    }
+
+    header.app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.9rem 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.55rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .brand span.sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      display: block;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    nav.domain-tabs {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.55rem 1.4rem;
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      white-space: nowrap;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 7px;
+      min-height: 40px;
+    }
+    .tab-btn:hover { background: var(--surface-alt); color: var(--text); }
+    .tab-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    .toast-banner {
+      max-width: 1480px;
+      margin: 0.75rem auto 0;
+      padding: 0 1.4rem;
+    }
+    .toast-inner {
+      display: none;
+      padding: 0.6rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .toast-inner.show { display: flex; justify-content: space-between; align-items: center; }
+    .toast-inner.info { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary); }
+    .toast-inner.success { background: var(--success-bg); border-color: #bbf7d0; color: var(--success); }
+    .toast-inner.warn { background: var(--warning-bg); border-color: #fde68a; color: var(--warning); }
+    .toast-inner.error { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
+
+    main.workspace-grid {
+      max-width: 1480px;
+      margin: 0.9rem auto 2rem;
+      padding: 0 1.4rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+      gap: 1.2rem;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      main.workspace-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      header.app-header { position: static; }
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .history-item > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .install-steps { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.9rem; }
+    .install-note { font-size: 0.85rem; color: var(--text-muted); margin: 0; }
+    .app-status { font-size: 0.78rem; color: var(--text-muted); }
+    @media (display-mode: standalone) {
+      header.app-header { padding-top: max(0.9rem, env(safe-area-inset-top)); }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 0.85rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .panel-body {
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    .field-group label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .field-hint {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 0.55rem 0.75rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.85rem;
+    }
+    @media (max-width: 640px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    /* Dynamic Variables Box */
+    .vars-box {
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+    .vars-box-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+    .vars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 0.65rem;
+    }
+    .var-item label {
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      color: var(--primary);
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    /* Reference File Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 0.9rem;
+      text-align: center;
+      background: var(--surface-alt);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dropzone p {
+      margin: 0 0 0.45rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+      text-align: left;
+    }
+    .file-chip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.82rem;
+    }
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+    .file-meta span.size {
+      font-weight: 400;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    .file-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .pin-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .budget-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    /* Guardrails */
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .rule-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-alt);
+      font-size: 0.85rem;
+    }
+    .rule-item label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      cursor: pointer;
+      flex: 1;
+    }
+    .custom-rule-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.4rem;
+    }
+
+    /* Output Pane */
+    .attachment-guard-banner {
+      background: var(--warning-bg);
+      border-bottom: 1px solid #fde68a;
+      color: var(--warning);
+      padding: 0.5rem 1.15rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .attachment-guard-banner.active { display: flex; }
+
+    .manual-edit-banner {
+      background: var(--primary-soft);
+      border-bottom: 1px solid #bfdbfe;
+      color: var(--primary);
+      padding: 0.5rem 1.15rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .manual-edit-banner.active { display: flex; }
+
+    .output-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+    .output-textarea {
+      width: 100%;
+      min-height: 410px;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.95rem;
+    }
+    .output-textarea[readonly] {
+      background: #111827;
+      color: #e2e8f0;
+    }
+
+    /* Pre-Flight Linter */
+    .linter-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.8rem 0.95rem;
+      background: var(--surface-alt);
+    }
+    .linter-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 0.45rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    .linter-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.32rem;
+      font-size: 0.82rem;
+    }
+    .lint-pass { color: var(--success); }
+    .lint-warn { color: var(--warning); font-weight: 500; }
+    .lint-err { color: var(--danger); font-weight: 600; }
+
+    /* Presets Bar */
+    .presets-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      padding-top: 0.4rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Modals & Drawers */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+    }
+    .modal-head {
+      padding: 0.85rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-alt);
+    }
+    .modal-head h3 { margin: 0; font-size: 1rem; }
+    .modal-content {
+      padding: 1.1rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.7rem;
+      background: var(--surface-alt);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .preview-pre {
+      background: #0f172a;
+      color: #f1f5f9;
+      padding: 0.9rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-badge">v2.4</span>
+      <div>
+        <h1>PromptForge Studio</h1>
+        <span class="sub">Personal Multi-Domain Prompt, Agent Skill &amp; Artifact Architect</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="appStatus" class="app-status" aria-live="polite"></span>
+      <button type="button" id="btnInstallApp" class="btn-accent" title="Install PromptForge Studio as an app">Install App</button>
+      <button type="button" id="btnOpenHistory" title="View saved prompt snapshots">History (<span id="historyCount">0</span>)</button>
+      <button type="button" id="btnExportJson" title="Export versioned JSON backup">Export Backup</button>
+      <button type="button" id="btnImportJson" title="Import JSON backup">Import Backup</button>
+      <input type="file" id="importJsonInput" accept=".json,application/json" hidden />
+    </div>
+  </header>
+
+  <nav class="domain-tabs" role="tablist" aria-label="Prompt Workspaces" id="domainTabs"></nav>
+
+  <div class="toast-banner" aria-live="polite">
+    <div id="toastInner" class="toast-inner">
+      <span id="toastText"></span>
+      <button type="button" id="toastClose" style="min-height:28px;padding:0.15rem 0.5rem;">Dismiss</button>
+    </div>
+  </div>
+
+  <main class="workspace-grid">
+    <!-- Left Pane: Structured Builder -->
+    <section class="panel" id="builderPanel" role="tabpanel" aria-labelledby="builderHeading">
+      <div class="panel-header">
+        <h2 id="builderHeading">Workspace Configuration</h2>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+          <button type="button" id="btnLoadSample">Load Sample</button>
+          <button type="button" id="btnClearForm">Clear Form</button>
+        </div>
+      </div>
+
+      <div class="panel-body">
+        <!-- Standard 6-Block Fields (Hidden on Skills Tab) -->
+        <div id="standardFields">
+          <div class="two-col">
+            <div class="field-group">
+              <label for="fieldRole">1. Specialist Role &amp; Persona</label>
+              <input type="text" id="fieldRole" placeholder="e.g., Senior Research Analyst" />
+            </div>
+            <div class="field-group">
+              <label for="fieldFormat">5. Deliverable &amp; Output Format</label>
+              <input type="text" id="fieldFormat" placeholder="e.g., Thematic synthesis & evidence matrix" />
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="fieldObjective">2. Core Objective / Task <span class="field-hint">Supports {{variables}}</span></label>
+            <textarea id="fieldObjective" placeholder="Define the primary goal, analytical question, or deliverable..."></textarea>
+          </div>
+
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="fieldContext">3. Context, Audience &amp; Input Notes <span class="field-hint">Optional background or pasted text</span></label>
+            <textarea id="fieldContext" placeholder="Target audience, word count target, tech stack, sources, or draft text..."></textarea>
+          </div>
+
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="fieldVerification">6. Verification &amp; Quality Audit Step</label>
+            <input type="text" id="fieldVerification" placeholder="Final self-check before returning output..." />
+          </div>
+        </div>
+
+        <!-- Dedicated SKILL.md Fields (Visible only on Skills Tab) -->
+        <div id="skillFields" style="display:none;">
+          <div class="two-col">
+            <div class="field-group">
+              <label for="skillName">Skill Name <span class="field-hint">Strict kebab-case</span></label>
+              <input type="text" id="skillName" placeholder="e.g., apa-manuscript-auditor" />
+            </div>
+            <div class="field-group">
+              <label for="skillReferencePath">Companion Reference Path <span class="field-hint">Optional progressive disclosure</span></label>
+              <input type="text" id="skillReferencePath" placeholder="e.g., references/STYLE-AND-CITATION-STANDARDS.md" />
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="skillDescription">YAML Trigger Description <span class="field-hint">Capability + activation triggers</span></label>
+            <textarea id="skillDescription" placeholder="Describe what the skill does and when an agent should activate it..."></textarea>
+          </div>
+
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="skillPrinciples">Core Operating Principles <span class="field-hint">One rule per line</span></label>
+            <textarea id="skillPrinciples" placeholder="1. Zero fabrication of citations..."></textarea>
+          </div>
+
+          <div class="field-group" style="margin-top:0.85rem;">
+            <label for="skillWorkflow">Step-by-Step Execution Workflow <span class="field-hint">Ordered steps</span></label>
+            <textarea id="skillWorkflow" placeholder="1. Define Scope...&#10;2. Extract Evidence..."></textarea>
+          </div>
+        </div>
+
+        <!-- Incremental {{Variable}} Auto-Detector -->
+        <div id="variablesContainer" class="vars-box" style="display:none;">
+          <div class="vars-box-title">Detected Template Variables ({{variable}})</div>
+          <div id="variablesGrid" class="vars-grid"></div>
+        </div>
+
+        <!-- Reference File Dropzone -->
+        <div class="field-group">
+          <label>
+            <span>Reference File Context <span class="field-hint">(.txt, .md, .csv, .json, .html, .xml, .js, .ts, .css, .tex)</span></span>
+            <span class="field-hint">Max 500 KB/file &bull; 1.5 MB/workspace</span>
+          </label>
+          <div id="dropzone" class="dropzone">
+            <p>Drag &amp; drop reference files here or click to browse local files</p>
+            <button type="button" id="btnBrowseFiles">Choose Files</button>
+            <input type="file" id="fileInput" multiple accept=".txt,.md,.csv,.json,.html,.xml,.js,.ts,.css,.tex" hidden />
+          </div>
+          <div id="fileList" class="file-list"></div>
+          <div class="budget-bar">
+            <span id="fileCountLabel">0 active files in workspace</span>
+            <span id="tokenEstimateLabel">~0 est. tokens</span>
+          </div>
+        </div>
+
+        <!-- Domain Guardrails & Custom Rules -->
+        <div class="field-group">
+          <label>4. Domain Constraints &amp; Guardrails</label>
+          <div id="rulesList" class="rules-list"></div>
+          <div class="custom-rule-row">
+            <input type="text" id="newRuleInput" placeholder="Add a custom constraint rule for this domain..." />
+            <button type="button" id="btnAddRule">Add Rule</button>
+          </div>
+        </div>
+
+        <!-- Saved Domain Presets -->
+        <div class="presets-bar">
+          <select id="presetSelect" aria-label="Saved presets for active domain" style="max-width:250px;">
+            <option value="">-- Saved Domain Presets --</option>
+          </select>
+          <button type="button" id="btnLoadPreset">Load Preset</button>
+          <input type="text" id="presetNameInput" placeholder="New preset name (optional)" aria-label="Name for new preset" style="max-width:220px;" />
+          <button type="button" id="btnSavePreset">Save Preset</button>
+          <button type="button" id="btnDeletePreset" class="btn-danger">Delete</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Pane: Output & Deterministic Linter -->
+    <section class="panel" aria-labelledby="outputHeading">
+      <div class="panel-header">
+        <h2 id="outputHeading">Assembled Prompt Output</h2>
+        <div class="output-controls">
+          <select id="outputStyleSelect" aria-label="Output format mode">
+            <option value="structured">Structured 6-Block</option>
+            <option value="paragraph">Clean Paragraph</option>
+          </select>
+          <button type="button" id="btnToggleDirectEdit">Direct Edit: Off</button>
+          <button type="button" id="btnSnapshot">Snapshot</button>
+          <button type="button" id="btnDownloadPrompt">Download</button>
+          <button type="button" id="btnCopyPrompt" class="btn-primary" title="Copy prompt (Ctrl+Enter)">Copy Prompt</button>
+        </div>
+      </div>
+
+      <!-- Active Attachment Guardrail Banner -->
+      <div id="attachmentGuardBanner" class="attachment-guard-banner">
+        <span id="attachmentGuardText">1 Reference File Attached</span>
+        <button type="button" id="btnClearWorkspaceFiles" style="min-height:28px;padding:0.15rem 0.55rem;">Clear Files</button>
+      </div>
+
+      <!-- Manual Direct Edit Indicator -->
+      <div id="manualEditBanner" class="manual-edit-banner">
+        <span>Manual Direct Edit Mode Active: live form sync paused</span>
+        <button type="button" id="btnResyncForm" style="min-height:28px;padding:0.15rem 0.55rem;">Re-Sync from Form</button>
+      </div>
+
+      <div class="panel-body">
+        <textarea id="outputPreview" class="output-textarea" readonly aria-label="Generated prompt output"></textarea>
+
+        <!-- Deterministic Pre-Flight Linter -->
+        <div class="linter-box">
+          <p id="linterStatus" class="sr-only" aria-live="polite"></p>
+          <div class="linter-title">
+            <span>Pre-Flight Prompt Linter</span>
+            <span id="outputCharStats" class="field-hint">0 chars &bull; ~0 tokens</span>
+          </div>
+          <ul id="linterList" class="linter-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- History Modal -->
+  <div id="historyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="historyModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="historyModalTitle">Snapshot Version History</h3>
+        <div style="display:flex;gap:0.45rem;">
+          <button type="button" id="btnClearHistory" class="btn-danger">Clear All</button>
+          <button type="button" id="btnCloseHistory">Close</button>
+        </div>
+      </div>
+      <div id="historyList" class="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Install Help Modal -->
+  <div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="installModalTitle">Install PromptForge Studio</h3>
+        <button type="button" id="btnCloseInstall">Close</button>
+      </div>
+      <div id="installHelpContent" class="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- File Content Preview Modal -->
+  <div id="filePreviewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="filePreviewTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="filePreviewTitle">Reference File Preview</h3>
+        <button type="button" id="btnCloseFilePreview">Close</button>
+      </div>
+      <div class="modal-content">
+        <pre id="filePreviewContent" class="preview-pre" tabindex="0" aria-label="File content (scrollable)"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        PRESETS: "promptforge_v2_presets",
+        RULES: "promptforge_v2_custom_rules",
+        HISTORY: "promptforge_v2_history"
+      };
+
+      const MAX_FILE_BYTES = 500 * 1024;        // 500 KB per file
+      const MAX_WORKSPACE_BYTES = 1536 * 1024;  // 1.5 MB per workspace
+      const MAX_PRESET_FILE_CHARS = 10240;      // 10 KB cap when storing inside presets
+      const MAX_HISTORY_ITEMS = 40;
+
+      const DOMAINS = [
+        {
+          id: "research",
+          label: "Research",
+          defaultRole: "Senior Research Analyst",
+          defaultFormat: "Thematic synthesis and structured evidence matrix",
+          defaultVerification: "Verify every claim against provided sources and conclude with a Verification Summary listing unresolved gaps.",
+          defaultRules: [
+            { id: "res-1", text: "Zero fabrication: never invent citations, author names, publication years, DOIs, or statistics.", enabled: true, isGrounding: true },
+            { id: "res-2", text: "Distinguish explicitly between verified findings, analytical inference, and unresolved gaps.", enabled: true, isGrounding: true },
+            { id: "res-3", text: "Prioritize attached reference files over general knowledge and mark unsupported claims as [CITATION NEEDED].", enabled: true, isGrounding: true }
+          ],
+          sample: {
+            role: "Senior Research Analyst",
+            format: "Thematic synthesis and 5-column evidence matrix",
+            objective: "Evaluate how rural digital literacy initiatives affect teacher adoption of learning management systems in {{region_name}} between {{year_range}}.",
+            context: "Audience: Higher education curriculum committee. Synthesize empirical barriers, infrastructure factors, and pedagogical outcomes.",
+            verification: "Audit all claims for closed-book grounding and list any missing empirical data at the end.",
+            vars: { region_name: "northern Namibia", year_range: "2021 to 2026" }
+          }
+        },
+        {
+          id: "newspaper",
+          label: "Newspaper Writing",
+          defaultRole: "Experienced Newspaper Editor and Columnist",
+          defaultFormat: "Publication-ready op-ed with 3 headline options (approx. 750 words)",
+          defaultVerification: "Verify word count compliance, active-voice dominance, short paragraphs, and zero unexplained jargon.",
+          defaultRules: [
+            { id: "news-1", text: "Open with a concrete public-interest hook within the first two sentences.", enabled: true },
+            { id: "news-2", text: "Keep paragraphs short and scannable (1 to 3 sentences each).", enabled: true },
+            { id: "news-3", text: "Separate verified facts from editorial argument and use standard punctuation without em or en dashes.", enabled: true }
+          ],
+          sample: {
+            role: "Senior Newspaper Columnist",
+            format: "Op-Ed column (~750 words) plus 3 sharp headline options",
+            objective: "Argue that municipal service budgets in {{town_name}} should prioritize preventative infrastructure maintenance over reactive emergency repairs.",
+            context: "Target readership: General newspaper readers and local civic leaders. Tone: Authoritative, accessible, constructive.",
+            verification: "Confirm crisp paragraph pacing and a memorable closing takeaway.",
+            vars: { town_name: "Ongwediva" }
+          }
+        },
+        {
+          id: "academic",
+          label: "Academic Writing",
+          defaultRole: "Academic Author and Peer Reviewer",
+          defaultFormat: "Formal scholarly manuscript section in APA 7th edition",
+          defaultVerification: "Scan output to confirm zero em/en dashes, strict APA 7th formatting, and 100% alignment with provided sources.",
+          defaultRules: [
+            { id: "acad-1", text: "Zero-hallucination bibliographic lock: cite only supplied sources and insert [CITATION NEEDED] where external proof is required.", enabled: true, isGrounding: true },
+            { id: "acad-2", text: "Format all in-text citations and references strictly in APA 7th edition.", enabled: true, isGrounding: true },
+            { id: "acad-3", text: "Use standard punctuation only: strictly prohibit em dashes and en dashes.", enabled: true }
+          ],
+          sample: {
+            role: "Academic Author and Peer Reviewer",
+            format: "Peer-reviewed book chapter literature review subsection (~900 words)",
+            objective: "Examine socio-technical barriers to postgraduate research supervision and virtual research environments in {{institution_context}}.",
+            context: "Register: Formal academic prose. Synthesize themes critically rather than listing isolated summaries.",
+            verification: "Verify zero em/en dashes and confirm every citation is grounded.",
+            vars: { institution_context: "Southern African higher education" }
+          }
+        },
+        {
+          id: "audit",
+          label: "Language Auditing",
+          defaultRole: "Senior Copy Editor and Language Auditor",
+          defaultFormat: "Three-part report: (1) Categorized Diagnostic Log, (2) Clean Revised Text, (3) Recurring Pattern Summary",
+          defaultVerification: "Confirm original authorial voice and meaning are preserved while all mechanical and style rules are enforced.",
+          defaultRules: [
+            { id: "aud-1", text: "Preserve the author's original voice and meaning without flattening tone.", enabled: true },
+            { id: "aud-2", text: "Separate mandatory grammatical/mechanical corrections from optional stylistic enhancements.", enabled: true },
+            { id: "aud-3", text: "Flag and replace any em dashes or en dashes with standard punctuation.", enabled: true }
+          ],
+          sample: {
+            role: "Senior Copy Editor and Language Auditor",
+            format: "Categorized Audit Log + Clean Revised Draft + Pattern Summary",
+            objective: "Audit the draft {{document_type}} for grammar, syntax, register consistency, conciseness, and punctuation hygiene.",
+            context: "Target register: Formal institutional prose. Maintain consistent spelling conventions throughout.",
+            verification: "Verify every suggested edit includes a concise rationale.",
+            vars: { document_type: "institutional policy memo" }
+          }
+        },
+        {
+          id: "webdev",
+          label: "Website Development",
+          defaultRole: "Senior Full-Stack Web Developer",
+          defaultFormat: "Complete, runnable, well-commented code with brief setup and testing notes",
+          defaultVerification: "Verify zero TODO placeholders, semantic HTML, responsive layout, and defensive error handling.",
+          defaultRules: [
+            { id: "dev-1", text: "Deliver complete, runnable code without placeholder comments (// TODO) or truncated sections.", enabled: true },
+            { id: "dev-2", text: "Use semantic HTML5, proper form labels, keyboard navigation, and ARIA attributes.", enabled: true },
+            { id: "dev-3", text: "Include defensive error handling for empty, invalid, or oversized inputs.", enabled: true }
+          ],
+          sample: {
+            role: "Senior Frontend Web Developer",
+            format: "Single-file HTML5/CSS3/ES6+ web application",
+            objective: "Build a responsive {{tool_name}} with client-side validation, live preview, and one-click JSON/CSV export.",
+            context: "Constraints: Zero external CDN dependencies; works offline in modern browsers.",
+            verification: "Confirm keyboard accessibility and clean error handling for malformed inputs.",
+            vars: { tool_name: "CSV-to-JSON Data Converter" }
+          }
+        },
+        {
+          id: "webdesign",
+          label: "Website Design",
+          defaultRole: "Principal UI/UX Designer",
+          defaultFormat: "Design system tokens + section-by-section wireframe specification (desktop & mobile)",
+          defaultVerification: "Verify WCAG AA contrast ratios, 44x44px touch targets, and explicit UX rationale for every layout decision.",
+          defaultRules: [
+            { id: "des-1", text: "Establish clear primary, secondary, and tertiary visual hierarchy with high contrast.", enabled: true },
+            { id: "des-2", text: "Specify mobile-first responsive behavior and minimum 44x44px interactive touch targets.", enabled: true },
+            { id: "des-3", text: "Provide clear UX rationale for navigation, spacing, and conversion flow choices.", enabled: true }
+          ],
+          sample: {
+            role: "Principal UI/UX Designer",
+            format: "Design token table + desktop and mobile wireframe specification",
+            objective: "Design a high-trust landing page and resource portal for {{brand_name}} offering IT support and digital literacy training.",
+            context: "Target users: SME owners, educators, and institutional administrators.",
+            verification: "Audit layout for mobile scannability and intuitive primary calls to action.",
+            vars: { brand_name: "SANMO Consult" }
+          }
+        },
+        {
+          id: "skills",
+          label: "Agent Skills (SKILL.md)",
+          defaultRole: "Agent Workflow Architect",
+          defaultFormat: "Valid SKILL.md with YAML frontmatter + Markdown instructions",
+          defaultVerification: "Verify strict kebab-case skill name, quoted YAML scalars, trigger clarity, and progressive disclosure.",
+          defaultRules: [
+            { id: "skl-1", text: "Start at line 1 with valid YAML frontmatter containing name and description.", enabled: true },
+            { id: "skl-2", text: "Keep SKILL.md concise and delegate large lookup tables to references/*.md.", enabled: true },
+            { id: "skl-3", text: "Include an explicit pre-output verification step at the end of the workflow.", enabled: true }
+          ],
+          sample: {
+            skillName: "apa-manuscript-auditor",
+            skillReferencePath: "references/STYLE-AND-CITATION-STANDARDS.md",
+            skillDescription: "Audits academic manuscripts for APA 7th edition citation consistency, unsupported claims, and prohibited punctuation. Activate when the user asks to check citations or audit an academic draft.",
+            skillPrinciples: "1. Enforce zero-hallucination bibliographic integrity.\n2. Prohibit em dashes and en dashes in favor of standard punctuation.\n3. Preserve authorial voice while fixing mechanical errors.",
+            skillWorkflow: "1. Scan in-text citations against supplied reference entries.\n2. Flag unsupported claims with [CITATION NEEDED].\n3. Replace prohibited dashes and log changes by severity tier.\n4. Output clean revised text and verification summary.",
+            vars: {}
+          }
+        },
+        {
+          id: "artifacts",
+          label: "Interactive Artifacts",
+          defaultRole: "Interactive Application & Artifact Engineer",
+          defaultFormat: "Self-contained single-file interactive HTML/SVG/JS artifact",
+          defaultVerification: "Verify standalone rendering, zero external broken links, and zero blocking alert/confirm dialogs.",
+          defaultRules: [
+            { id: "art-1", text: "Deliver a 100% self-contained single-file artifact that renders immediately without broken assets.", enabled: true },
+            { id: "art-2", text: "Never use blocking browser dialogs (alert, confirm, prompt); use inline status banners.", enabled: true },
+            { id: "art-3", text: "Provide immediate visual feedback and live recalculation on every user input.", enabled: true }
+          ],
+          sample: {
+            role: "Interactive Application Engineer",
+            format: "Single-file interactive HTML + inline SVG calculator artifact",
+            objective: "Create an interactive {{artifact_topic}} with real-time sliders, dynamic SVG chart updates, and reset controls.",
+            context: "Audience: Small business owners evaluating unit economics and pricing scenarios.",
+            verification: "Confirm smooth responsiveness on desktop and mobile widths with zero console errors.",
+            vars: { artifact_topic: "Break-Even & Pricing Sensitivity Simulator" }
+          }
+        }
+      ];
+
+      // Application State
+      const state = {
+        activeDomainId: "research",
+        forms: {},
+        varValues: Object.create(null),
+        attachedFiles: [], // { id, name, size, content, domainId, pinned }
+        customRules: loadJsonStorage(STORAGE_KEYS.RULES, {}),
+        presets: loadJsonStorage(STORAGE_KEYS.PRESETS, {}),
+        history: loadJsonStorage(STORAGE_KEYS.HISTORY, []),
+        directEditMode: false,
+        manualOverrideText: "",
+        manualBaseText: "",
+        lastTriggerEl: null
+      };
+
+      // Initialize per-domain form states
+      DOMAINS.forEach((d) => {
+        state.forms[d.id] = {
+          role: d.defaultRole,
+          format: d.defaultFormat,
+          objective: "",
+          context: "",
+          verification: d.defaultVerification,
+          skillName: "",
+          skillReferencePath: "",
+          skillDescription: "",
+          skillPrinciples: "",
+          skillWorkflow: "",
+          enabledRules: d.defaultRules.reduce((acc, r) => {
+            acc[r.id] = r.enabled;
+            return acc;
+          }, {})
+        };
+      });
+
+      // Safe localStorage helpers with bounded 3-pass quota eviction
+      function isPlainObj(o) {
+        return o !== null && typeof o === "object" && !Array.isArray(o);
+      }
+
+      function loadJsonStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          const typeOk = Array.isArray(fallback) ? Array.isArray(parsed) : isPlainObj(parsed);
+          return typeOk ? parsed : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      // Schema sanitizers shared by boot, JSON import, preset load and snapshot restore
+      const VAR_NAME_RE = /^[A-Za-z0-9_-]+$/;
+      const FORM_STRING_KEYS = ["role", "format", "objective", "context", "verification",
+        "skillName", "skillReferencePath", "skillDescription", "skillPrinciples", "skillWorkflow"];
+      const VALID_DOMAIN_IDS = new Set(DOMAINS.map((d) => d.id));
+
+      function sanitizeVars(vars) {
+        const out = Object.create(null);
+        if (!isPlainObj(vars)) return out;
+        Object.keys(vars).forEach((k) => {
+          if (VAR_NAME_RE.test(k) && typeof vars[k] === "string") out[k] = vars[k];
+        });
+        return out;
+      }
+
+      function sanitizeForm(form) {
+        const out = {};
+        if (!isPlainObj(form)) return out;
+        FORM_STRING_KEYS.forEach((k) => {
+          if (typeof form[k] === "string") out[k] = form[k];
+        });
+        if (isPlainObj(form.enabledRules)) {
+          out.enabledRules = {};
+          Object.keys(form.enabledRules).forEach((id) => {
+            out.enabledRules[id] = form.enabledRules[id] === true;
+          });
+        }
+        return out;
+      }
+
+      function applyFormToDomain(domainId, form) {
+        const clean = sanitizeForm(form);
+        const rules = clean.enabledRules;
+        delete clean.enabledRules;
+        Object.assign(state.forms[domainId], clean);
+        if (rules) Object.assign(state.forms[domainId].enabledRules, rules);
+      }
+
+      function cleanPresetsMap(raw) {
+        const out = {};
+        if (!isPlainObj(raw)) return out;
+        Object.keys(raw).forEach((k) => {
+          if (!VALID_DOMAIN_IDS.has(k) || !Array.isArray(raw[k])) return;
+          out[k] = raw[k]
+            .filter((p) => isPlainObj(p) && typeof p.name === "string")
+            .map((p) => ({
+              name: p.name.slice(0, 120),
+              form: sanitizeForm(p.form),
+              vars: sanitizeVars(p.vars),
+              files: (Array.isArray(p.files) ? p.files : [])
+                .filter((f) => isPlainObj(f) && typeof f.name === "string" && typeof f.content === "string")
+                .map((f) => {
+                  const content = f.content.slice(0, MAX_PRESET_FILE_CHARS);
+                  return { name: f.name, size: new Blob([content]).size, content, pinned: f.pinned === true };
+                })
+            }));
+        });
+        return out;
+      }
+
+      function cleanRulesMap(raw) {
+        const out = {};
+        if (!isPlainObj(raw)) return out;
+        const seen = new Set();
+        Object.keys(raw).forEach((k) => {
+          if (!VALID_DOMAIN_IDS.has(k) || !Array.isArray(raw[k])) return;
+          out[k] = raw[k]
+            .filter((r) => isPlainObj(r) && typeof r.text === "string" && r.text.trim() !== "")
+            .map((r, i) => {
+              let id = typeof r.id === "string" && r.id ? r.id : `crule_${Date.now()}_${k}_${i}`;
+              while (seen.has(id)) id += "_";
+              seen.add(id);
+              return { id, text: r.text, enabled: r.enabled !== false };
+            });
+        });
+        return out;
+      }
+
+      function cleanHistory(raw) {
+        return (Array.isArray(raw) ? raw : []).filter(
+          (s) => isPlainObj(s) && VALID_DOMAIN_IDS.has(s.domainId) && typeof s.assembledText === "string"
+        );
+      }
+
+      state.presets = cleanPresetsMap(state.presets);
+      state.customRules = cleanRulesMap(state.customRules);
+      state.history = cleanHistory(state.history);
+
+      function safeStorageSet(key, value) {
+        for (let attempt = 0; attempt <= 3; attempt++) {
+          try {
+            // Re-serialize every pass: when saving HISTORY, the eviction below shrinks this very payload
+            const payload = key === STORAGE_KEYS.HISTORY ? state.history : value;
+            localStorage.setItem(key, JSON.stringify(payload));
+            return true;
+          } catch (err) {
+            const isQuota = err && (err.name === "QuotaExceededError" || err.name === "NS_ERROR_DOM_QUOTA_REACHED");
+            if (!isQuota || attempt === 3 || state.history.length === 0) break;
+            const dropCount = Math.max(1, Math.ceil(state.history.length * 0.25));
+            state.history.splice(state.history.length - dropCount, dropCount);
+            if (key !== STORAGE_KEYS.HISTORY) {
+              try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+              } catch (_) {}
+            }
+          }
+        }
+        updateHistoryBadge();
+        showToast("Browser storage is full or unavailable: this change was NOT saved. Export a JSON backup.", "warn");
+        return false;
+      }
+
+      // Toast Notification
+      let toastTimer = null;
+      function showToast(msg, type = "info") {
+        const inner = document.getElementById("toastInner");
+        const text = document.getElementById("toastText");
+        inner.className = `toast-inner show ${type}`;
+        text.textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          inner.classList.remove("show");
+        }, 5000);
+      }
+
+      document.getElementById("toastClose").addEventListener("click", () => {
+        document.getElementById("toastInner").classList.remove("show");
+      });
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function escapeAttr(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      // Neutralise delimiter look-alikes inside file bodies so a file cannot close or forge a reference block
+      function fenceFileContent(content) {
+        return String(content ?? "").replace(/<(\/?)reference_file\b/gi, "&lt;$1reference_file");
+      }
+
+      // Replace injected file bodies with a stub (snapshots, and linting of user-authored text only)
+      function stripReferenceBodies(text) {
+        return String(text ?? "").replace(
+          /(<reference_file name="[^"]*">)\n[\s\S]*?\n(<\/reference_file>)/g,
+          "$1\n[file body omitted]\n$2"
+        );
+      }
+
+      function getActiveDomain() {
+        return DOMAINS.find((d) => d.id === state.activeDomainId) || DOMAINS[0];
+      }
+
+      function getActiveFiles() {
+        return state.attachedFiles.filter((f) => f.pinned || f.domainId === state.activeDomainId);
+      }
+
+      // Safe $-literal variable interpolation
+      function interpolateVariables(text) {
+        if (!text) return "";
+        return text.replace(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g, (match, varName) => {
+          const val = state.varValues[varName];
+          return val !== undefined && val !== "" ? val : match;
+        });
+      }
+
+      function detectVariablesInActiveWorkspace() {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        const custom = state.customRules[domain.id] || [];
+        const pool = [
+          f.role,
+          f.format,
+          f.objective,
+          f.context,
+          f.verification,
+          f.skillName,
+          f.skillReferencePath,
+          f.skillDescription,
+          f.skillPrinciples,
+          f.skillWorkflow,
+          ...custom.filter((r) => r.enabled).map((r) => r.text)
+        ].join("\n");
+
+        const found = new Set();
+        const regex = /\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g;
+        let m;
+        while ((m = regex.exec(pool)) !== null) {
+          found.add(m[1]);
+        }
+        return Array.from(found);
+      }
+
+      // Incremental focus-safe variable UI reconciliation
+      function syncVariableInputsUI() {
+        const vars = detectVariablesInActiveWorkspace();
+        const container = document.getElementById("variablesContainer");
+        const grid = document.getElementById("variablesGrid");
+
+        if (vars.length === 0) {
+          container.style.display = "none";
+          grid.innerHTML = "";
+          return;
+        }
+        container.style.display = "block";
+
+        // Remove stale inputs
+        Array.from(grid.children).forEach((child) => {
+          const vName = child.getAttribute("data-var-name");
+          if (!vars.includes(vName)) {
+            grid.removeChild(child);
+          }
+        });
+
+        // Add or update existing without destroying active focus
+        vars.forEach((vName) => {
+          let item = grid.querySelector(`[data-var-name="${vName}"]`);
+          if (!item) {
+            item = document.createElement("div");
+            item.className = "var-item";
+            item.setAttribute("data-var-name", vName);
+
+            const lbl = document.createElement("label");
+            lbl.setAttribute("for", `var_input_${vName}`);
+            lbl.textContent = `{{${vName}}}`;
+
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.id = `var_input_${vName}`;
+            inp.placeholder = `Value for ${vName}...`;
+            inp.value = state.varValues[vName] || "";
+            inp.addEventListener("input", (e) => {
+              state.varValues[vName] = e.target.value;
+              updateOutputAndLinter();
+            });
+
+            item.appendChild(lbl);
+            item.appendChild(inp);
+            grid.appendChild(item);
+          } else {
+            const inp = item.querySelector("input");
+            if (document.activeElement !== inp && inp.value !== (state.varValues[vName] || "")) {
+              inp.value = state.varValues[vName] || "";
+            }
+          }
+        });
+      }
+
+      // YAML Scalar Quoting
+      function quoteYamlString(str) {
+        const clean = (str || "")
+          .replace(/\r\n?|\n|[\u2028\u2029]/g, " ")
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, " ")
+          .trim();
+        return `"${clean.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+      }
+
+      // Assemble Prompt Output
+      function assemblePrompt() {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        const activeFiles = getActiveFiles();
+        const styleMode = document.getElementById("outputStyleSelect").value;
+
+        const enabledBuiltin = domain.defaultRules
+          .filter((r) => f.enabledRules[r.id])
+          .map((r) => interpolateVariables(r.text));
+        const enabledCustom = (state.customRules[domain.id] || [])
+          .filter((r) => r.enabled)
+          .map((r) => interpolateVariables(r.text));
+        const allRules = [...enabledBuiltin, ...enabledCustom];
+
+        // Special SKILL.md Emitter
+        if (domain.id === "skills") {
+          const sName = interpolateVariables(f.skillName).trim() || "unnamed-skill";
+          const sDesc = interpolateVariables(f.skillDescription).trim() || "Describe when to activate this skill.";
+          const sRef = interpolateVariables(f.skillReferencePath).trim();
+          const sPrinc = interpolateVariables(f.skillPrinciples).trim();
+          const sWork = interpolateVariables(f.skillWorkflow).trim();
+
+          let out = `---\nname: ${quoteYamlString(sName)}\ndescription: ${quoteYamlString(sDesc)}\n---\n\n`;
+          out += `# ${sName.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}\n\n`;
+          if (sRef) {
+            out += `> **Progressive Disclosure Reference:** For detailed lookup tables and standards, read \`${sRef}\`.\n\n`;
+          }
+          if (sPrinc) {
+            out += `## Core Operating Principles\n${sPrinc}\n\n`;
+          }
+          // Built-in Skills rules are authoring checks on the SKILL.md itself; only custom rules ship as runtime guardrails
+          if (enabledCustom.length > 0) {
+            out += `## Mandatory Guardrails\n${enabledCustom.map((r) => `- ${r}`).join("\n")}\n\n`;
+          }
+          if (sWork) {
+            out += `## Execution Workflow\n${sWork}\n`;
+          }
+          if (activeFiles.length > 0) {
+            out += `\n## Attached Reference Context\n`;
+            activeFiles.forEach((file) => {
+              out += `\n<reference_file name="${escapeAttr(file.name)}">\n${fenceFileContent(file.content)}\n</reference_file>\n`;
+            });
+          }
+          return out.trim();
+        }
+
+        const role = interpolateVariables(f.role).trim();
+        const objective = interpolateVariables(f.objective).trim();
+        const context = interpolateVariables(f.context).trim();
+        const format = interpolateVariables(f.format).trim();
+        const verification = interpolateVariables(f.verification).trim();
+
+        let fileBlock = "";
+        if (activeFiles.length > 0) {
+          fileBlock = activeFiles
+            .map((file) => `<reference_file name="${escapeAttr(file.name)}">\n${fenceFileContent(file.content)}\n</reference_file>`)
+            .join("\n\n");
+        }
+
+        if (styleMode === "paragraph") {
+          const parts = [];
+          if (role) parts.push(`Act in the role of: ${role.replace(/[.\s]+$/, "")}.`);
+          if (objective) parts.push(objective);
+          if (context) parts.push(`Context and parameters: ${context}`);
+          if (allRules.length > 0) parts.push(`Follow these strict rules: ${allRules.join(" ")}`);
+          if (format) parts.push(`Deliver the output as: ${format.replace(/[.\s]+$/, "")}.`);
+          if (verification) parts.push(`Before finalizing: ${verification}`);
+          let text = parts.join("\n\n");
+          if (fileBlock) text += `\n\nReference Materials:\n${fileBlock}`;
+          return text.trim();
+        }
+
+        // Structured 6-Block Output
+        const blocks = [];
+        blocks.push(`### [1. ROLE & EXPERTISE]\n${role || "(Specify specialist persona)"}`);
+        blocks.push(`### [2. TASK & OBJECTIVE]\n${objective || "(Define core objective or deliverable)"}`);
+
+        let ctxCombined = context || "No additional inline context supplied.";
+        if (fileBlock) {
+          ctxCombined += `\n\n${fileBlock}`;
+        }
+        blocks.push(`### [3. CONTEXT & INPUT DATA]\n${ctxCombined}`);
+
+        const rulesFormatted = allRules.length > 0
+          ? allRules.map((r) => `- ${r}`).join("\n")
+          : "- Follow standard domain accuracy and clarity conventions.";
+        blocks.push(`### [4. DOMAIN CONSTRAINTS & RULES]\n${rulesFormatted}`);
+        blocks.push(`### [5. OUTPUT FORMAT]\n${format || "(Specify target format and length)"}`);
+        blocks.push(`### [6. VERIFICATION & QUALITY CHECK]\n${verification || "Audit output against all constraints before finalizing."}`);
+
+        return blocks.join("\n\n");
+      }
+
+      // Deterministic Pre-Flight Linter
+      function runDeterministicLinter(assembledText) {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        const checks = [];
+
+        // 1. Objective / Skill readiness
+        if (domain.id === "skills") {
+          const nameVal = interpolateVariables(f.skillName).trim();
+          const descVal = interpolateVariables(f.skillDescription).trim();
+          const nameIssues = [];
+          if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(nameVal)) nameIssues.push("must be lowercase kebab-case (e.g., apa-manuscript-auditor)");
+          if (nameVal.length > 64) nameIssues.push(`is ${nameVal.length} chars (max 64)`);
+          if (/anthropic|claude/i.test(nameVal)) nameIssues.push('must not contain the reserved words "anthropic" or "claude"');
+          checks.push(
+            nameIssues.length === 0
+              ? { level: "pass", msg: `✓ Valid kebab-case skill name (${nameVal})` }
+              : { level: "err", msg: `✕ Skill name ${nameIssues.join("; ")}.` }
+          );
+          const descHasXml = /<\/?[A-Za-z][^>]*>/.test(descVal);
+          const descIssues = [];
+          if (descVal.length < 25) descIssues.push("is brief (< 25 chars); specify when to activate");
+          if (descVal.length > 1024) descIssues.push(`is ${descVal.length.toLocaleString()} chars (max 1,024)`);
+          if (descHasXml) descIssues.push("must not contain XML tags");
+          checks.push(
+            descIssues.length === 0
+              ? { level: "pass", msg: "✓ YAML trigger description is substantive" }
+              : { level: descVal.length > 1024 || descHasXml ? "err" : "warn", msg: `⚠ Trigger description ${descIssues.join("; ")}.` }
+          );
+        } else {
+          const objVal = interpolateVariables(f.objective).trim();
+          checks.push(
+            objVal.length >= 15
+              ? { level: "pass", msg: "✓ Primary objective is clearly defined" }
+              : { level: "warn", msg: "⚠ Primary objective is empty or too brief (< 15 chars)." }
+          );
+        }
+
+        // 2. Unresolved {{variables}}
+        // Attached file bodies are verbatim data, not template text: exclude them from the placeholder scan
+        const unresolved = stripReferenceBodies(assembledText).match(/\{\{\s*([a-zA-Z0-9_-]+)\s*\}\}/g);
+        if (unresolved && unresolved.length > 0) {
+          checks.push({
+            level: "err",
+            msg: `✕ Unfilled template placeholders remaining: ${Array.from(new Set(unresolved)).join(", ")}`
+          });
+        } else {
+          checks.push({ level: "pass", msg: "✓ All template variables resolved" });
+        }
+
+        // 3. Domain-specific anti-hallucination check for Research & Academic
+        if (domain.id === "research" || domain.id === "academic") {
+          const groundingActive = domain.defaultRules.some((r) => r.isGrounding && f.enabledRules[r.id]);
+          checks.push(
+            groundingActive
+              ? { level: "pass", msg: "✓ Citation & anti-hallucination guardrails active" }
+              : { level: "warn", msg: "⚠ Citation/anti-hallucination lock is disabled for scholarly work." }
+          );
+        }
+
+        // 4. Context budget check
+        const estTokens = Math.ceil(assembledText.length / 4);
+        if (estTokens > 12000) {
+          checks.push({
+            level: "warn",
+            msg: `⚠ Heavy context payload (~${estTokens.toLocaleString()} tokens) may dilute middle-window attention.`
+          });
+        } else {
+          checks.push({ level: "pass", msg: `✓ Context budget healthy (~${estTokens.toLocaleString()} est. tokens)` });
+        }
+
+        const list = document.getElementById("linterList");
+        list.innerHTML = "";
+        checks.forEach((c) => {
+          const li = document.createElement("li");
+          li.className = c.level === "pass" ? "lint-pass" : c.level === "err" ? "lint-err" : "lint-warn";
+          li.textContent = c.msg;
+          list.appendChild(li);
+        });
+
+        const nErr = checks.filter((c) => c.level === "err").length;
+        const nWarn = checks.filter((c) => c.level === "warn").length;
+        const summary = `Pre-flight linter: ${nErr} error${nErr === 1 ? "" : "s"}, ${nWarn} warning${nWarn === 1 ? "" : "s"}.`;
+        const statusEl = document.getElementById("linterStatus");
+        if (statusEl.textContent !== summary) statusEl.textContent = summary;
+
+        document.getElementById("outputCharStats").textContent =
+          `${assembledText.length.toLocaleString()} chars • ~${estTokens.toLocaleString()} tokens`;
+      }
+
+      function updateOutputAndLinter() {
+        const assembled = state.directEditMode ? state.manualOverrideText : assemblePrompt();
+        const preview = document.getElementById("outputPreview");
+        if (!state.directEditMode) {
+          preview.value = assembled;
+        }
+        runDeterministicLinter(preview.value);
+      }
+
+      // Render Tabs
+      function renderTabs() {
+        const nav = document.getElementById("domainTabs");
+        const hadFocus = nav.contains(document.activeElement);
+        nav.innerHTML = "";
+        DOMAINS.forEach((d) => {
+          const selected = d.id === state.activeDomainId;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.id = `tab_${d.id}`;
+          btn.className = `tab-btn ${selected ? "active" : ""}`;
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-selected", selected ? "true" : "false");
+          btn.setAttribute("aria-controls", "builderPanel");
+          btn.tabIndex = selected ? 0 : -1;
+          btn.textContent = d.label;
+          btn.addEventListener("click", () => switchDomain(d.id));
+          nav.appendChild(btn);
+        });
+        document.getElementById("builderPanel").setAttribute("aria-labelledby", `tab_${state.activeDomainId}`);
+        if (hadFocus) document.getElementById(`tab_${state.activeDomainId}`).focus();
+      }
+
+      document.getElementById("domainTabs").addEventListener("keydown", (e) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        e.preventDefault();
+        const idx = DOMAINS.findIndex((d) => d.id === state.activeDomainId);
+        const last = DOMAINS.length - 1;
+        const next = e.key === "Home" ? 0 : e.key === "End" ? last
+          : e.key === "ArrowRight" ? (idx === last ? 0 : idx + 1) : (idx === 0 ? last : idx - 1);
+        switchDomain(DOMAINS[next].id);
+      });
+
+      function switchDomain(domainId) {
+        // Leave Direct Edit before the domain changes so the auto-saved snapshot is filed under the right domain
+        if (state.directEditMode) {
+          setDirectEditMode(false);
+        }
+        state.activeDomainId = domainId;
+        renderTabs();
+        syncFormFromState();
+        renderAttachments();
+        renderRules();
+        renderPresetDropdown();
+        syncVariableInputsUI();
+        updateOutputAndLinter();
+      }
+
+      function syncFormFromState() {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        const isSkill = domain.id === "skills";
+
+        document.getElementById("standardFields").style.display = isSkill ? "none" : "block";
+        document.getElementById("skillFields").style.display = isSkill ? "block" : "none";
+
+        document.getElementById("fieldRole").value = f.role || "";
+        document.getElementById("fieldFormat").value = f.format || "";
+        document.getElementById("fieldObjective").value = f.objective || "";
+        document.getElementById("fieldContext").value = f.context || "";
+        document.getElementById("fieldVerification").value = f.verification || "";
+
+        document.getElementById("skillName").value = f.skillName || "";
+        document.getElementById("skillReferencePath").value = f.skillReferencePath || "";
+        document.getElementById("skillDescription").value = f.skillDescription || "";
+        document.getElementById("skillPrinciples").value = f.skillPrinciples || "";
+        document.getElementById("skillWorkflow").value = f.skillWorkflow || "";
+      }
+
+      // Bind Form Inputs
+      const fieldBindings = [
+        ["fieldRole", "role"],
+        ["fieldFormat", "format"],
+        ["fieldObjective", "objective"],
+        ["fieldContext", "context"],
+        ["fieldVerification", "verification"],
+        ["skillName", "skillName"],
+        ["skillReferencePath", "skillReferencePath"],
+        ["skillDescription", "skillDescription"],
+        ["skillPrinciples", "skillPrinciples"],
+        ["skillWorkflow", "skillWorkflow"]
+      ];
+
+      fieldBindings.forEach(([elId, prop]) => {
+        document.getElementById(elId).addEventListener("input", (e) => {
+          state.forms[state.activeDomainId][prop] = e.target.value;
+          syncVariableInputsUI();
+          updateOutputAndLinter();
+        });
+      });
+
+      document.getElementById("outputStyleSelect").addEventListener("change", () => {
+        if (state.directEditMode) setDirectEditMode(false);
+        updateOutputAndLinter();
+      });
+
+      // Direct Edit Mode
+      function setDirectEditMode(enabled) {
+        state.directEditMode = enabled;
+        const preview = document.getElementById("outputPreview");
+        const btn = document.getElementById("btnToggleDirectEdit");
+        const banner = document.getElementById("manualEditBanner");
+
+        if (enabled) {
+          state.manualOverrideText = preview.value;
+          state.manualBaseText = preview.value;
+          preview.removeAttribute("readonly");
+          btn.textContent = "Direct Edit: On";
+          btn.classList.add("btn-accent");
+          banner.classList.add("active");
+        } else {
+          if (state.manualOverrideText !== state.manualBaseText) {
+            recordSnapshot("Manual edit (auto-saved)");
+            showToast("Your manual edits were saved to History before the form re-synced.", "info");
+          }
+          state.manualOverrideText = "";
+          state.manualBaseText = "";
+          preview.setAttribute("readonly", "readonly");
+          btn.textContent = "Direct Edit: Off";
+          btn.classList.remove("btn-accent");
+          banner.classList.remove("active");
+          updateOutputAndLinter();
+        }
+      }
+
+      document.getElementById("btnToggleDirectEdit").addEventListener("click", () => {
+        setDirectEditMode(!state.directEditMode);
+      });
+
+      document.getElementById("btnResyncForm").addEventListener("click", () => {
+        const wasDirty = state.manualOverrideText !== state.manualBaseText;
+        setDirectEditMode(false);
+        if (!wasDirty) showToast("Re-synced output preview from form inputs.", "info");
+      });
+
+      document.getElementById("outputPreview").addEventListener("input", (e) => {
+        if (state.directEditMode) {
+          state.manualOverrideText = e.target.value;
+          runDeterministicLinter(state.manualOverrideText);
+        }
+      });
+
+      // Reference Attachments
+      function renderAttachments() {
+        const activeFiles = getActiveFiles();
+        const list = document.getElementById("fileList");
+        list.innerHTML = "";
+
+        let totalBytes = 0;
+        let totalChars = 0;
+
+        activeFiles.forEach((file) => {
+          totalBytes += file.size;
+          totalChars += file.content.length;
+
+          const chip = document.createElement("div");
+          chip.className = "file-chip";
+
+          const meta = document.createElement("div");
+          meta.className = "file-meta";
+          const nameSpan = document.createElement("span");
+          nameSpan.textContent = file.name;
+          const sizeSpan = document.createElement("span");
+          sizeSpan.className = "size";
+          sizeSpan.textContent = `(${(file.size / 1024).toFixed(1)} KB)`;
+          meta.appendChild(nameSpan);
+          meta.appendChild(sizeSpan);
+
+          const actions = document.createElement("div");
+          actions.className = "file-actions";
+
+          const pinLabel = document.createElement("label");
+          pinLabel.className = "pin-label";
+          const pinCb = document.createElement("input");
+          pinCb.type = "checkbox";
+          pinCb.checked = !!file.pinned;
+          pinCb.addEventListener("change", (e) => {
+            if (e.target.checked) {
+              const over = DOMAINS.find((d) =>
+                state.attachedFiles
+                  .filter((x) => x.id !== file.id && (x.pinned || x.domainId === d.id))
+                  .reduce((s, x) => s + x.size, 0) + file.size > MAX_WORKSPACE_BYTES
+              );
+              if (over) {
+                e.target.checked = false;
+                showToast(`Cannot pin "${file.name}": the ${over.label} workspace would exceed 1.5 MB.`, "error");
+                return;
+              }
+            }
+            file.pinned = e.target.checked;
+            renderAttachments();
+            updateOutputAndLinter();
+          });
+          pinLabel.appendChild(pinCb);
+          pinLabel.appendChild(document.createTextNode("Pin to All"));
+
+          const viewBtn = document.createElement("button");
+          viewBtn.type = "button";
+          viewBtn.style.minHeight = "28px";
+          viewBtn.style.padding = "0.1rem 0.45rem";
+          viewBtn.textContent = "Inspect";
+          viewBtn.addEventListener("click", () => openFilePreviewModal(file, viewBtn));
+
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "btn-danger";
+          rmBtn.style.minHeight = "28px";
+          rmBtn.style.padding = "0.1rem 0.45rem";
+          rmBtn.textContent = "Remove";
+          rmBtn.addEventListener("click", () => {
+            state.attachedFiles = state.attachedFiles.filter((f) => f.id !== file.id);
+            renderAttachments();
+            updateOutputAndLinter();
+          });
+
+          actions.appendChild(pinLabel);
+          actions.appendChild(viewBtn);
+          actions.appendChild(rmBtn);
+          chip.appendChild(meta);
+          chip.appendChild(actions);
+          list.appendChild(chip);
+        });
+
+        document.getElementById("fileCountLabel").textContent =
+          `${activeFiles.length} active file${activeFiles.length === 1 ? "" : "s"} in workspace`;
+        document.getElementById("tokenEstimateLabel").textContent =
+          `~${Math.ceil(totalChars / 4).toLocaleString()} attachment tokens`;
+
+        const guardBanner = document.getElementById("attachmentGuardBanner");
+        if (activeFiles.length > 0) {
+          guardBanner.classList.add("active");
+          document.getElementById("attachmentGuardText").textContent =
+            `${activeFiles.length} Reference File${activeFiles.length === 1 ? "" : "s"} Injected into Prompt`;
+        } else {
+          guardBanner.classList.remove("active");
+        }
+      }
+
+      const ALLOWED_FILE_EXT = /\.(txt|md|csv|json|html|xml|js|ts|css|tex)$/i;
+
+      function handleIncomingFiles(fileListObj) {
+        const files = Array.from(fileListObj || []);
+        if (!files.length) return;
+
+        const domainId = state.activeDomainId; // bind to the tab the files were dropped on
+        const domainLabel = getActiveDomain().label;
+        let currentWorkspaceBytes = getActiveFiles().reduce((sum, f) => sum + f.size, 0);
+        const attached = [];
+        const skipped = [];
+        let pending = 0;
+
+        const finish = () => {
+          if (pending > 0) return;
+          renderAttachments();
+          updateOutputAndLinter();
+          const parts = [];
+          if (attached.length) parts.push(`Attached ${attached.length} file${attached.length === 1 ? "" : "s"} to ${domainLabel}.`);
+          if (skipped.length) parts.push(`Skipped ${skipped.join("; ")}.`);
+          showToast(parts.join(" "), skipped.length ? (attached.length ? "warn" : "error") : "success");
+        };
+
+        files.forEach((file) => {
+          if (!ALLOWED_FILE_EXT.test(file.name)) { skipped.push(`"${file.name}" (unsupported type)`); return; }
+          if (file.size > MAX_FILE_BYTES) { skipped.push(`"${file.name}" (over 500 KB)`); return; }
+          if (currentWorkspaceBytes + file.size > MAX_WORKSPACE_BYTES) { skipped.push(`"${file.name}" (workspace limit 1.5 MB)`); return; }
+
+          currentWorkspaceBytes += file.size;
+          pending++;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.attachedFiles.push({
+              id: `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              name: file.name,
+              size: file.size,
+              content: String(ev.target.result || ""),
+              domainId,
+              pinned: false
+            });
+            attached.push(file.name);
+          };
+          reader.onerror = () => skipped.push(`"${file.name}" (could not be read)`);
+          reader.onloadend = () => { pending--; finish(); };
+          reader.readAsText(file);
+        });
+        if (pending === 0) finish();
+      }
+
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+
+      document.getElementById("btnBrowseFiles").addEventListener("click", (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+      dropzone.addEventListener("click", (e) => {
+        if (e.target === dropzone || e.target.tagName === "P") fileInput.click();
+      });
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        handleIncomingFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener("change", (e) => {
+        handleIncomingFiles(e.target.files);
+        fileInput.value = "";
+      });
+
+      document.getElementById("btnClearWorkspaceFiles").addEventListener("click", () => {
+        // Delete this workspace's own files; files pinned from other workspaces are unpinned, not destroyed
+        state.attachedFiles = state.attachedFiles
+          .filter((f) => f.domainId !== state.activeDomainId)
+          .map((f) => (f.pinned ? { ...f, pinned: false } : f));
+        renderAttachments();
+        updateOutputAndLinter();
+        showToast("Cleared this workspace's files. Pinned files were unpinned and kept in their home workspace.", "info");
+      });
+
+      // Guardrail Rules Rendering
+      function renderRules() {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        const customList = state.customRules[domain.id] || [];
+        const container = document.getElementById("rulesList");
+        container.innerHTML = "";
+
+        domain.defaultRules.forEach((rule) => {
+          const row = document.createElement("div");
+          row.className = "rule-item";
+          const lbl = document.createElement("label");
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!f.enabledRules[rule.id];
+          cb.addEventListener("change", (e) => {
+            f.enabledRules[rule.id] = e.target.checked;
+            updateOutputAndLinter();
+          });
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(domain.id === "skills" ? `[Authoring check, not emitted] ${rule.text}` : rule.text));
+          row.appendChild(lbl);
+          container.appendChild(row);
+        });
+
+        customList.forEach((rule) => {
+          const row = document.createElement("div");
+          row.className = "rule-item";
+          const lbl = document.createElement("label");
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = !!rule.enabled;
+          cb.addEventListener("change", (e) => {
+            rule.enabled = e.target.checked;
+            safeStorageSet(STORAGE_KEYS.RULES, state.customRules);
+            updateOutputAndLinter();
+          });
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(`[Custom] ${rule.text}`));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-danger";
+          delBtn.style.minHeight = "26px";
+          delBtn.style.padding = "0.1rem 0.45rem";
+          delBtn.textContent = "×";
+          delBtn.title = "Delete custom rule";
+          delBtn.addEventListener("click", () => {
+            state.customRules[domain.id] = customList.filter((r) => r.id !== rule.id);
+            safeStorageSet(STORAGE_KEYS.RULES, state.customRules);
+            renderRules();
+            syncVariableInputsUI();
+            updateOutputAndLinter();
+          });
+
+          row.appendChild(lbl);
+          row.appendChild(delBtn);
+          container.appendChild(row);
+        });
+      }
+
+      document.getElementById("newRuleInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          document.getElementById("btnAddRule").click();
+        }
+      });
+
+      document.getElementById("btnAddRule").addEventListener("click", () => {
+        const inp = document.getElementById("newRuleInput");
+        const val = inp.value.trim();
+        if (!val) return;
+        const domainId = state.activeDomainId;
+        if (!Array.isArray(state.customRules[domainId])) {
+          state.customRules[domainId] = [];
+        }
+        state.customRules[domainId].push({
+          id: `crule_${Date.now()}`,
+          text: val,
+          enabled: true
+        });
+        inp.value = "";
+        safeStorageSet(STORAGE_KEYS.RULES, state.customRules);
+        renderRules();
+        syncVariableInputsUI();
+        updateOutputAndLinter();
+      });
+
+      // Sample & Clear Actions
+      document.getElementById("btnLoadSample").addEventListener("click", () => {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        const s = domain.sample;
+
+        if (domain.id === "skills") {
+          f.skillName = s.skillName || "";
+          f.skillReferencePath = s.skillReferencePath || "";
+          f.skillDescription = s.skillDescription || "";
+          f.skillPrinciples = s.skillPrinciples || "";
+          f.skillWorkflow = s.skillWorkflow || "";
+        } else {
+          f.role = s.role || domain.defaultRole;
+          f.format = s.format || domain.defaultFormat;
+          f.objective = s.objective || "";
+          f.context = s.context || "";
+          f.verification = s.verification || domain.defaultVerification;
+        }
+        Object.assign(state.varValues, sanitizeVars(s.vars));
+        if (state.directEditMode) setDirectEditMode(false);
+        syncFormFromState();
+        syncVariableInputsUI();
+        updateOutputAndLinter();
+        showToast(`Loaded sample brief for ${domain.label}.`, "info");
+      });
+
+      document.getElementById("btnClearForm").addEventListener("click", () => {
+        const domain = getActiveDomain();
+        const f = state.forms[domain.id];
+        f.objective = "";
+        f.context = "";
+        f.skillName = "";
+        f.skillReferencePath = "";
+        f.skillDescription = "";
+        f.skillPrinciples = "";
+        f.skillWorkflow = "";
+        if (state.directEditMode) setDirectEditMode(false);
+        syncFormFromState();
+        syncVariableInputsUI();
+        updateOutputAndLinter();
+        showToast("Cleared workspace text fields.", "info");
+      });
+
+      // Copy & Download
+      function copyCurrentPrompt() {
+        const text = document.getElementById("outputPreview").value;
+        const onCopied = () => {
+          const saved = recordSnapshot("Copied");
+          if (saved) showToast("Prompt copied to clipboard & snapshot saved.", "success");
+          else showToast("Prompt copied, but the snapshot was NOT saved (browser storage full).", "warn");
+        };
+        const fallback = () => {
+          const ta = document.getElementById("outputPreview");
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand("copy"); } catch (_) {}
+          if (ok) onCopied();
+          else showToast("The browser blocked copying. The text is selected: press Ctrl+C.", "error");
+        };
+        // Promise.resolve().then(...) turns a missing navigator.clipboard (plain-http origins) into a rejection
+        Promise.resolve()
+          .then(() => navigator.clipboard.writeText(text))
+          .then(onCopied, fallback);
+      }
+
+      document.getElementById("btnCopyPrompt").addEventListener("click", copyCurrentPrompt);
+
+      document.getElementById("btnDownloadPrompt").addEventListener("click", () => {
+        const domain = getActiveDomain();
+        const text = document.getElementById("outputPreview").value;
+        const filename = domain.id === "skills" ? "SKILL.md" : `${domain.id}-prompt.md`;
+        const blob = new Blob([text], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        if (recordSnapshot("Downloaded")) showToast(`Downloaded ${filename}.`, "success");
+        else showToast(`Downloaded ${filename}, but the snapshot was NOT saved (browser storage full).`, "warn");
+      });
+
+      // Snapshot History (strips raw file bodies to protect localStorage quota)
+      function recordSnapshot(triggerLabel = "Manual") {
+        const domain = getActiveDomain();
+        const snapshot = {
+          id: `snap_${Date.now()}`,
+          timestamp: new Date().toLocaleString(),
+          trigger: triggerLabel,
+          domainId: domain.id,
+          domainLabel: domain.label,
+          form: JSON.parse(JSON.stringify(state.forms[domain.id])),
+          vars: JSON.parse(JSON.stringify(state.varValues)),
+          fileMeta: getActiveFiles().map((f) => ({ name: f.name, size: f.size })),
+          assembledText: stripReferenceBodies(document.getElementById("outputPreview").value)
+        };
+        state.history.unshift(snapshot);
+        if (state.history.length > MAX_HISTORY_ITEMS) {
+          state.history.length = MAX_HISTORY_ITEMS;
+        }
+        const saved = safeStorageSet(STORAGE_KEYS.HISTORY, state.history);
+        updateHistoryBadge();
+        return saved;
+      }
+
+      function updateHistoryBadge() {
+        document.getElementById("historyCount").textContent = String(state.history.length);
+      }
+
+      document.getElementById("btnSnapshot").addEventListener("click", () => {
+        if (recordSnapshot("Manual")) showToast("Saved point-in-time snapshot.", "success");
+      });
+
+      // Presets Save/Load/Delete (caps attached file content at 10 KB)
+      function renderPresetDropdown() {
+        const sel = document.getElementById("presetSelect");
+        const domainPresets = state.presets[state.activeDomainId] || [];
+        sel.innerHTML = `<option value="">-- Saved Domain Presets (${domainPresets.length}) --</option>`;
+        domainPresets.forEach((p, idx) => {
+          const opt = document.createElement("option");
+          opt.value = String(idx);
+          opt.textContent = p.name;
+          sel.appendChild(opt);
+        });
+      }
+
+      document.getElementById("btnSavePreset").addEventListener("click", () => {
+        const domain = getActiveDomain();
+        if (!Array.isArray(state.presets[domain.id])) {
+          state.presets[domain.id] = [];
+        }
+        const list = state.presets[domain.id];
+        const taken = new Set(list.map((p) => p.name));
+        let n = list.length + 1;
+        let defaultName = `${domain.label} Preset ${n}`;
+        while (taken.has(defaultName)) defaultName = `${domain.label} Preset ${++n}`;
+        const nameInput = document.getElementById("presetNameInput");
+        const inpName = nameInput.value.trim() || defaultName;
+        const cappedFiles = getActiveFiles().map((f) => {
+          const content = f.content.slice(0, MAX_PRESET_FILE_CHARS);
+          return { name: f.name, size: new Blob([content]).size, content, pinned: !!f.pinned };
+        });
+        const entry = {
+          name: inpName,
+          form: JSON.parse(JSON.stringify(state.forms[domain.id])),
+          vars: JSON.parse(JSON.stringify(state.varValues)),
+          files: cappedFiles
+        };
+        const existingIdx = list.findIndex((p) => p.name === inpName); // same name = update, not duplicate
+        const previous = existingIdx >= 0 ? list[existingIdx] : null;
+        if (previous) list[existingIdx] = entry; else list.push(entry);
+        if (!safeStorageSet(STORAGE_KEYS.PRESETS, state.presets)) {
+          if (previous) list[existingIdx] = previous; else list.pop(); // keep memory in step with storage
+          renderPresetDropdown();
+          return;
+        }
+        nameInput.value = "";
+        renderPresetDropdown();
+        showToast(`${previous ? "Updated" : "Saved"} preset "${inpName}".`, "success");
+      });
+
+      document.getElementById("btnLoadPreset").addEventListener("click", () => {
+        const idx = document.getElementById("presetSelect").value;
+        if (idx === "") return;
+        const preset = (state.presets[state.activeDomainId] || [])[Number(idx)];
+        if (!preset) return;
+        applyFormToDomain(state.activeDomainId, preset.form);
+        Object.assign(state.varValues, sanitizeVars(preset.vars));
+
+        let restoredFilesCount = 0;
+        if (Array.isArray(preset.files) && preset.files.length > 0) {
+          let currentWorkspaceBytes = getActiveFiles().reduce((sum, f) => sum + f.size, 0);
+          preset.files.forEach((pf) => {
+            if (!pf || typeof pf.name !== "string" || typeof pf.content !== "string") return;
+            const fileBytes = new Blob([pf.content]).size; // never trust a stored size field
+            if (fileBytes > MAX_FILE_BYTES || currentWorkspaceBytes + fileBytes > MAX_WORKSPACE_BYTES) return;
+            const alreadyPresent = getActiveFiles().some(
+              (existing) => existing.name === pf.name && existing.size === fileBytes
+            );
+            if (!alreadyPresent) {
+              currentWorkspaceBytes += fileBytes;
+              state.attachedFiles.push({
+                id: `file_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                name: pf.name,
+                size: fileBytes,
+                content: pf.content,
+                domainId: state.activeDomainId,
+                pinned: !!pf.pinned
+              });
+              restoredFilesCount++;
+            }
+          });
+        }
+
+        if (state.directEditMode) setDirectEditMode(false);
+        syncFormFromState();
+        renderAttachments();
+        renderRules();
+        syncVariableInputsUI();
+        updateOutputAndLinter();
+        const fileNote = restoredFilesCount > 0
+          ? ` (restored ${restoredFilesCount} reference file${restoredFilesCount === 1 ? "" : "s"})`
+          : "";
+        showToast(`Loaded preset "${preset.name}"${fileNote}.`, "info");
+      });
+
+      document.getElementById("btnDeletePreset").addEventListener("click", () => {
+        const idx = document.getElementById("presetSelect").value;
+        if (idx === "") return;
+        const list = state.presets[state.activeDomainId] || [];
+        const removed = list.splice(Number(idx), 1);
+        safeStorageSet(STORAGE_KEYS.PRESETS, state.presets);
+        renderPresetDropdown();
+        if (removed.length) showToast(`Deleted preset "${removed[0].name}".`, "info");
+      });
+
+      // Versioned JSON Export / Import
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        const payload = {
+          app: "PromptForge Studio",
+          schemaVersion: "2.4",
+          exportedAt: new Date().toISOString(),
+          presets: state.presets,
+          customRules: state.customRules
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `promptforge-backup-v2.4-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("Exported versioned v2.4 JSON backup.", "success");
+      });
+
+      document.getElementById("btnImportJson").addEventListener("click", () => {
+        document.getElementById("importJsonInput").click();
+      });
+
+      document.getElementById("importJsonInput").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = JSON.parse(String(ev.target.result || "{}"));
+            if (!isPlainObj(data) || data.app !== "PromptForge Studio" || !isPlainObj(data.presets) || !isPlainObj(data.customRules)) {
+              throw new Error("Invalid PromptForge Studio backup schema.");
+            }
+            state.presets = cleanPresetsMap(data.presets);
+            state.customRules = cleanRulesMap(data.customRules);
+            safeStorageSet(STORAGE_KEYS.PRESETS, state.presets);
+            safeStorageSet(STORAGE_KEYS.RULES, state.customRules);
+            renderRules();
+            renderPresetDropdown();
+            syncVariableInputsUI();
+            updateOutputAndLinter();
+            showToast(`Imported backup (schema v${data.schemaVersion || "2.x"}) successfully.`, "success");
+          } catch (err) {
+            showToast(`Import failed: ${err.message}`, "error");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      // Modal Focus Trap & History Rendering
+      function setBackgroundInert(on) {
+        document.querySelectorAll("header.app-header, nav.domain-tabs, main.workspace-grid")
+          .forEach((el) => { el.inert = on; });
+      }
+
+      function openModal(modalEl, triggerBtn) {
+        state.lastTriggerEl = triggerBtn || document.activeElement;
+        modalEl.classList.add("open");
+        setBackgroundInert(true);
+        const focusable = modalEl.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+        if (focusable.length) focusable[0].focus();
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+        setBackgroundInert(false);
+        if (state.lastTriggerEl && typeof state.lastTriggerEl.focus === "function") {
+          state.lastTriggerEl.focus();
+        }
+      }
+
+      function renderHistoryModal() {
+        const list = document.getElementById("historyList");
+        list.innerHTML = "";
+        if (state.history.length === 0) {
+          list.innerHTML = "<p style='color:var(--text-muted);font-size:0.9rem;'>No snapshots saved yet. Snapshots record automatically when you copy, download, or click Snapshot.</p>";
+          return;
+        }
+        state.history.forEach((snap) => {
+          const item = document.createElement("div");
+          item.className = "history-item";
+
+          const info = document.createElement("div");
+          info.innerHTML = `<strong>${escapeHtml(snap.domainLabel)}</strong> &bull; <span style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(snap.timestamp)} (${escapeHtml(snap.trigger)})</span><div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.2rem;">${escapeHtml(snap.assembledText.slice(0, 110))}${snap.assembledText.length > 110 ? "..." : ""}</div>`;
+
+          const restoreBtn = document.createElement("button");
+          restoreBtn.type = "button";
+          restoreBtn.className = "btn-primary";
+          restoreBtn.textContent = "Restore";
+          restoreBtn.addEventListener("click", () => {
+            setDirectEditMode(false);
+            state.activeDomainId = snap.domainId;
+            applyFormToDomain(snap.domainId, snap.form);
+            Object.assign(state.varValues, sanitizeVars(snap.vars));
+            renderTabs();
+            syncFormFromState();
+            renderAttachments();
+            renderRules();
+            renderPresetDropdown();
+            syncVariableInputsUI();
+            updateOutputAndLinter();
+            closeAllModals();
+            const nFiles = Array.isArray(snap.fileMeta) ? snap.fileMeta.length : 0;
+            if (nFiles) showToast(`Restored form from ${snap.timestamp}. Snapshots do not store file bodies: re-attach ${nFiles} reference file${nFiles === 1 ? "" : "s"} to reproduce it exactly.`, "warn");
+            else showToast(`Restored ${snap.domainLabel} snapshot from ${snap.timestamp}.`, "success");
+          });
+
+          item.appendChild(info);
+          item.appendChild(restoreBtn);
+          list.appendChild(item);
+        });
+      }
+
+      document.getElementById("btnOpenHistory").addEventListener("click", (e) => {
+        renderHistoryModal();
+        openModal(document.getElementById("historyModal"), e.currentTarget);
+      });
+      document.getElementById("btnCloseHistory").addEventListener("click", closeAllModals);
+      document.getElementById("btnClearHistory").addEventListener("click", () => {
+        state.history = [];
+        safeStorageSet(STORAGE_KEYS.HISTORY, []);
+        updateHistoryBadge();
+        renderHistoryModal();
+        showToast("Cleared snapshot history.", "info");
+      });
+
+      function openFilePreviewModal(file, triggerBtn) {
+        document.getElementById("filePreviewTitle").textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        document.getElementById("filePreviewContent").textContent = file.content;
+        openModal(document.getElementById("filePreviewModal"), triggerBtn);
+      }
+      document.getElementById("btnCloseFilePreview").addEventListener("click", closeAllModals);
+
+      // Global Keyboard Shortcuts & Modal Focus Trap
+      document.addEventListener("keydown", (e) => {
+        const openBackdrop = document.querySelector(".modal-backdrop.open");
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          if (openBackdrop) return; // do not copy the hidden prompt from behind a dialog
+          e.preventDefault();
+          copyCurrentPrompt();
+          return;
+        }
+        if (!openBackdrop) return;
+
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeAllModals();
+        } else if (e.key === "Tab") {
+          const focusable = Array.from(
+            openBackdrop.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")
+          );
+          if (focusable.length === 0) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (!openBackdrop.contains(document.activeElement)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+          } else if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      // Multi-tab safety: another tab's save replaces this tab's in-memory copy instead of being overwritten later
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEYS.PRESETS) {
+          state.presets = cleanPresetsMap(loadJsonStorage(STORAGE_KEYS.PRESETS, {}));
+          renderPresetDropdown();
+        } else if (e.key === STORAGE_KEYS.RULES) {
+          state.customRules = cleanRulesMap(loadJsonStorage(STORAGE_KEYS.RULES, {}));
+          renderRules();
+          syncVariableInputsUI();
+          updateOutputAndLinter();
+        } else if (e.key === STORAGE_KEYS.HISTORY) {
+          state.history = cleanHistory(loadJsonStorage(STORAGE_KEYS.HISTORY, []));
+          updateHistoryBadge();
+        } else {
+          return;
+        }
+        showToast("Saved data changed in another tab. This tab now shows the latest version.", "info");
+      });
+
+      // ---------- Installable app (PWA) support ----------
+      const pwa = { deferredPrompt: null };
+      const isStandalone = () =>
+        window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      const canUseServiceWorker = "serviceWorker" in navigator &&
+        (location.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
+
+      function refreshInstallUi() {
+        const btn = document.getElementById("btnInstallApp");
+        btn.hidden = isStandalone();
+        document.getElementById("appStatus").textContent = isStandalone()
+          ? (navigator.onLine ? "Installed app" : "Installed app: offline")
+          : (navigator.onLine ? "" : "Offline");
+      }
+
+      function renderInstallHelp() {
+        const box = document.getElementById("installHelpContent");
+        const ua = navigator.userAgent;
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (ua.includes("Macintosh") && "ontouchend" in document);
+        const isFile = location.protocol === "file:";
+        const steps = (items) => `<ol class="install-steps">${items.map((t) => `<li>${t}</li>`).join("")}</ol>`;
+        let html = "";
+        if (isFile) {
+          html += `<p class="install-note"><strong>This copy was opened as a local file.</strong> Browsers only install apps served from a web address (https://). It still works fully offline as a file, but to install it:</p>`;
+          html += steps([
+            "Upload the whole <code>promptforge-studio</code> folder (index.html, sw.js, manifest.webmanifest, icons) to any static https host, for example GitHub Pages.",
+            "Open the https address in Chrome or Edge (desktop or Android) or Safari (iPhone/iPad).",
+            "Click <strong>Install App</strong> again and follow the steps shown there."
+          ]);
+        } else if (!canUseServiceWorker) {
+          html += `<p class="install-note"><strong>This address is not secure (plain http).</strong> Browsers only install apps from https addresses or localhost. Move the folder to an https host, then open it there.</p>`;
+        } else if (isIOS) {
+          html += steps([
+            "Open this page in <strong>Safari</strong>.",
+            "Tap the <strong>Share</strong> button (square with an upward arrow).",
+            "Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>."
+          ]);
+        } else {
+          html += steps([
+            "<strong>Chrome or Edge on a computer:</strong> click the install icon at the right end of the address bar, or open the browser menu and choose <em>Install PromptForge Studio</em> (Edge: <em>Apps &gt; Install this site as an app</em>).",
+            "<strong>Chrome on Android:</strong> open the menu (three dots) and choose <em>Install app</em> or <em>Add to Home screen</em>.",
+            "<strong>Firefox on a computer</strong> does not install web apps; use Chrome or Edge for that, or keep using it in a tab."
+          ]);
+        }
+        html += `<p class="install-note">Your presets, custom rules and history are stored per web address. Data from another copy (for example the local file) does not move by itself: use <strong>Export Backup</strong> there and <strong>Import Backup</strong> in the installed app.</p>`;
+        box.innerHTML = html; // static text only: no user data is interpolated
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault(); // show our own button instead of the mini-infobar
+        pwa.deferredPrompt = e;
+        refreshInstallUi();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        pwa.deferredPrompt = null;
+        refreshInstallUi();
+        showToast("PromptForge Studio installed. Open it from your apps, Start menu or home screen.", "success");
+      });
+
+      document.getElementById("btnInstallApp").addEventListener("click", async (e) => {
+        if (pwa.deferredPrompt) {
+          const promptEvent = pwa.deferredPrompt;
+          pwa.deferredPrompt = null;
+          promptEvent.prompt();
+          try {
+            const choice = await promptEvent.userChoice;
+            if (choice && choice.outcome === "dismissed") showToast("Install cancelled. You can install later from this button.", "info");
+          } catch (_) {}
+          refreshInstallUi();
+          return;
+        }
+        renderInstallHelp();
+        openModal(document.getElementById("installModal"), e.currentTarget);
+      });
+      document.getElementById("btnCloseInstall").addEventListener("click", closeAllModals);
+
+      window.addEventListener("online", refreshInstallUi);
+      window.addEventListener("offline", refreshInstallUi);
+      window.matchMedia("(display-mode: standalone)").addEventListener("change", refreshInstallUi);
+
+      if (canUseServiceWorker) {
+        const hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.register("sw.js").then(() => {
+          if (!hadController) {
+            navigator.serviceWorker.ready.then(() => showToast("Offline mode ready: PromptForge now opens without internet.", "success"));
+          }
+        }).catch(() => { /* app still works online and as a file */ });
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (hadController) showToast("A new version of PromptForge is ready. Reload or reopen the app to use it.", "info");
+        });
+      }
+
+      // Installed apps keep data longer if the browser grants persistent storage
+      if (isStandalone() && navigator.storage && navigator.storage.persist) {
+        navigator.storage.persist().catch(() => {});
+      }
+
+      // Boot Application
+      refreshInstallUi();
+      renderTabs();
+      syncFormFromState();
+      renderAttachments();
+      renderRules();
+      renderPresetDropdown();
+      updateHistoryBadge();
+      syncVariableInputsUI();
+      updateOutputAndLinter();
+    })();
+  </script>
+</body>
+</html>
